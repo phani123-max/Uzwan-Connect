@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Farmer Dashboard — Uzhavan Connect</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Uzhavan Connect</div>
+    <nav class="nav">
+      <a href="index.html">Home</a>
+      <a href="farmer.html" class="active">Farmer</a>
+      <a href="customer.html">Customer</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <button class="nav-toggle" aria-label="Toggle navigation">☰</button>
+  </header>
+
+  <main class="container">
+    <h1>Farmer Dashboard</h1>
+    <p>List produce with price, quantity, and a placeholder blockchain Txn ID.</p>
+
+    <form id="produceForm" class="card form-grid">
+      <div>
+        <label>Product Name</label>
+        <input type="text" id="pName" placeholder="e.g., Tomatoes" required />
+      </div>
+      <div>
+        <label>Price (₹/kg)</label>
+        <input type="number" id="pPrice" min="1" step="0.5" required />
+      </div>
+      <div>
+        <label>Quantity (kg)</label>
+        <input type="number" id="pQty" min="1" step="0.5" required />
+      </div>
+      <div>
+        <label>Blockchain Txn ID</label>
+        <input type="text" id="pTxn" placeholder="e.g., 0xABC... (placeholder)" />
+      </div>
+      <button type="submit" class="btn primary">Add Listing</button>
+    </form>
+
+    <section>
+      <h2>Your Listings</h2>
+      <div id="farmerList" class="grid-3"></div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+      <button class="modal-close" aria-label="Close">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>© 2025 Uzhavan Connect</p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    const farmerKey = 'uzhavan-farmer-listings';
+    const form = document.getElementById('produceForm');
+    const listEl = document.getElementById('farmerList');
+
+    function loadListings() {
+      const data = JSON.parse(localStorage.getItem(farmerKey) || '[]');
+      listEl.innerHTML = '';
+      data.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <h3>${item.name}</h3>
+          <p>Price: ₹${item.price}/kg</p>
+          <p>Qty: ${item.qty} kg</p>
+          <p>Txn ID: ${item.txn || '—'}</p>
+          <div class="row-actions">
+            <button class="btn outline" data-del="${idx}">Delete</button>
+          </div>
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('pName').value.trim();
+      const price = parseFloat(document.getElementById('pPrice').value);
+      const qty = parseFloat(document.getElementById('pQty').value);
+      const txn = document.getElementById('pTxn').value.trim();
+
+      if (!name || price <= 0 || qty <= 0) {
+        openModal('<p>Please provide valid product details.</p>');
+        return;
+      }
+
+      const data = JSON.parse(localStorage.getItem(farmerKey) || '[]');
+      data.push({ name, price, qty, txn });
+      localStorage.setItem(farmerKey, JSON.stringify(data));
+      form.reset();
+      loadListings();
+      openModal('<p>Listing added successfully.</p>');
+    });
+
+    listEl.addEventListener('click', (e) => {
+      if (e.target.dataset.del !== undefined) {
+        const idx = parseInt(e.target.dataset.del, 10);
+        const data = JSON.parse(localStorage.getItem(farmerKey) || '[]');
+        data.splice(idx, 1);
+        localStorage.setItem(farmerKey, JSON.stringify(data));
+        loadListings();
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', loadListings);
+  </script>
+</body>
+</html>
